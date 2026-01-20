@@ -1,0 +1,9 @@
+/data
+/.dvc
+/dvc.lock
+/logs
+/dags/__pycache__
+/scripts/__pycache__
+/api/__pycache__
+/mlruns
+/plugins

@@ -8,6 +8,7 @@ sys.path.append("/opt/airflow")
 from scripts.ingestor import ingest_from_api, ingest_local_file
 from scripts.validator import run_data_quality_validations
 from scripts.feature_store import execute_feature_pipeline
+from scripts.update_dvc_params import update_params
 from scripts.eda_generator import perform_eda
 
 BASE_LAKE_DIR = "/opt/airflow/data/local-lake"
@@ -58,6 +59,15 @@ with DAG(
             "execution_date": "{{ ds }}",
         },
     )
+    version_ingested_data = BashOperator(
+        task_id="dvc_checkpoint_ingestion",
+        bash_command="""
+        cd /opt/airflow && \
+        dvc add data/local-lake/api data/local-lake/batch && \
+        dvc push
+    """,
+        append_env=True,
+    )
 
     dq_task = PythonOperator(
         task_id="run_dq_validations",
@@ -103,6 +113,16 @@ with DAG(
         },
     )
 
+    update_params_task = PythonOperator(
+        task_id="update_dvc_lineage_params",
+        python_callable=update_params,
+        op_kwargs={"new_date": "{{ ds }}", "params_path": "/opt/airflow/params.yaml"},
+    )
+
+    dvc_repro_task = BashOperator(
+        task_id="dvc_repro_pipeline", bash_command="cd /opt/airflow && dvc repro"
+    )
+
 
 from airflow.operators.empty import EmptyOperator
 
@@ -113,11 +133,11 @@ start_node = EmptyOperator(task_id="start_pipeline")
     start_node
     >> [task_categories, task_item_properties]
     >> task_events
-    # >> version_ingested_data
-    # >> dq_task
-    # >> eda_task
-    # >> compute_features
-    # >> update_params_task
-    # >> dvc_repro_task
+    >> version_ingested_data
+    >> dq_task
+    >> eda_task
+    >> compute_features
+    >> update_params_task
+    >> dvc_repro_task
 )
 # start_node >> compute_features

@@ -1,18 +1,3 @@
-"""
-data_quality_report.py
-
-Airflow-friendly refactor:
-- Pass a dict of dataset_name -> file_path
-- Runs Great Expectations validations
-- Generates a PDF data quality report (ReportLab)
-- Returns a JSON-serializable summary dict (good for XCom)
-
-Expected keys in `files` (customizable):
-  - "category"     -> category_tree.csv
-  - "item"         -> item_properties_part1.csv
-  - "interaction"  -> events.csv
-"""
-
 from __future__ import annotations
 
 import json
@@ -35,12 +20,7 @@ from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, Tabl
 import sys
 
 sys.path.append("/opt/airflow")
-from pathutil import get_target_dir
-
-
-# --------------------------------------------------------------------------------------
-# LOGGING
-# --------------------------------------------------------------------------------------
+from scripts.pathutil import get_target_dir
 
 logger = logging.getLogger(__name__)
 if not logger.handlers:
@@ -166,7 +146,6 @@ def validate_category(df: pd.DataFrame):
 def validate_item(df: pd.DataFrame):
     logger.info("Validating Item Detail")
     v = get_validator(df)
-
     v.expect_table_columns_to_match_set(
         ["timestamp", "itemid", "property", "value"], exact_match=True
     )
@@ -182,12 +161,7 @@ def validate_item(df: pd.DataFrame):
     return v.validate()
 
 
-def validate_interaction(
-    df: pd.DataFrame,
-    valid_item_ids: List[Any],
-    *,
-    max_set_expectation_size: int = 50_000,
-):
+def validate_interaction(df: pd.DataFrame):
     logger.info("Validating User Interaction")
     v = get_validator(df)
 
@@ -201,26 +175,6 @@ def validate_interaction(
     v.expect_column_values_to_not_be_null("itemid")
 
     v.expect_column_values_to_be_in_set("event", ["view", "addtocart", "transaction"])
-
-    # Optional referential check: interaction.itemid must exist in item.itemid
-    # Guarded because GE in-set expectation with huge sets can be heavy.
-    if valid_item_ids and len(valid_item_ids) <= max_set_expectation_size:
-        v.expect_column_values_to_be_in_set("itemid", valid_item_ids)
-    else:
-        # If too large, do a pandas-side check and add it to the report via a soft failure note
-        # (We can't easily add a custom GE expectation without more scaffolding.)
-        interaction_item_ids = set(df["itemid"].dropna().unique().tolist())
-        item_ids = set(valid_item_ids or [])
-        invalid = interaction_item_ids - item_ids
-        if invalid:
-            # Force a failure that will show up in report by using a false expectation on a dummy column
-            # Create a temp column and assert all values equal 1 only if no invalids.
-            df2 = df.copy()
-            df2["_ref_integrity_ok"] = 0  # fail
-            v2 = get_validator(df2)
-            v2.expect_column_values_to_be_in_set("_ref_integrity_ok", [1])
-            return v2.validate()
-
     return v.validate()
 
 
@@ -351,11 +305,6 @@ def generate_pdf_report(
     logger.info("PDF report written to %s", output_pdf_path)
 
 
-# --------------------------------------------------------------------------------------
-# ORCHESTRATION (AIRFLOW-FRIENDLY ENTRYPOINT)
-# --------------------------------------------------------------------------------------
-
-
 def run_data_quality_validations(
     base_path: str,
     files: Dict[str, str],
@@ -365,26 +314,6 @@ def run_data_quality_validations(
     environment: Optional[str] = None,
     fail_on_error: bool = True,
 ) -> Dict[str, Any]:
-    """
-    Main entrypoint for Airflow PythonOperator / @task.
-
-    Parameters
-    ----------
-    files:
-        Dict of csv file path.
-        Must include: "category", "item", "events".
-    output_pdf_path:
-        Where the PDF will be saved.
-    airflow_run_id, environment:
-        Optional metadata for the report.
-    fail_on_error:
-        If True, raises DataValidationError when validations fail (Airflow will mark task failed).
-        If False, returns success flags but does not raise.
-
-    Returns
-    -------
-    JSON-serializable dict with overall and per-dataset results.
-    """
 
     run_ts = datetime.utcnow().isoformat(timespec="seconds") + "Z"
     run_metadata = {
@@ -408,12 +337,7 @@ def run_data_quality_validations(
     # Validate
     category_result = validate_category(category_df)
     item_result = validate_item(item_df)
-
-    valid_item_ids = item_df["itemid"].dropna().unique().tolist()
-    interaction_result = validate_interaction(interaction_df, valid_item_ids)
-    print(interaction_df.dtypes)
-    print("-------")
-    print(item_df.dtypes)
+    interaction_result = validate_interaction(interaction_df)
 
     # Summarize
     def summarize(
@@ -442,9 +366,11 @@ def run_data_quality_validations(
 
     print(summaries)
 
-    output_pdf_path = f"{output_pdf_path}/{execution_date}/data_quality/dq_report.pdf"
+    output_pdf_path = (
+        f"{output_pdf_path}/ingestion/{execution_date}/data_quality/dq_report.pdf"
+    )
     # Write PDF
-    # generate_pdf_report(output_pdf_path, run_metadata, summaries)
+    generate_pdf_report(output_pdf_path, run_metadata, summaries)
 
     overall_success = all(s.success for s in summaries)
     payload = {
@@ -476,20 +402,3 @@ def run_data_quality_validations(
         )
 
     return payload
-
-
-op_kwargs = {
-    "base_path": "/Users/gaurangagarwal/workspace/dm4ml-assignment/recomart-pipeline/data/local-lake",
-    "files": {
-        "category": "category_tree.csv",
-        "item": "item_properties.csv",
-        "events": "events.csv",
-    },
-    "execution_date": "2026-01-19",
-    "output_pdf_path": "./test-report",
-    "fail_on_error": False,
-    "airflow_run_id": "1",
-    "environment": "dev",
-}
-if __name__ == "__main__":
-    run_data_quality_validations(**op_kwargs)

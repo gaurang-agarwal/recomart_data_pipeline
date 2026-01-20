@@ -49,8 +49,8 @@ x-airflow-common:
   # In order to add custom dependencies or upgrade provider distributions you can use your extended image.
   # Comment the image line, place your Dockerfile in the directory where you placed the docker-compose.yaml
   # and uncomment the "build" line below, Then run `docker-compose build` to build the images.
-  image: ${AIRFLOW_IMAGE_NAME:-apache/airflow:3.1.5}
-  # build: .
+  #image: ${AIRFLOW_IMAGE_NAME:-apache/airflow:3.1.5}
+  build: .
   env_file:
     - ${ENV_FILE_PATH:-.env}
   environment:
@@ -83,6 +83,7 @@ x-airflow-common:
     - ${AIRFLOW_PROJ_DIR:-.}/plugins:/opt/airflow/plugins
     - ${AIRFLOW_PROJ_DIR:-.}/scripts:/opt/airflow/scripts
     - ${AIRFLOW_PROJ_DIR:-.}/data:/opt/airflow/data
+    - ${AIRFLOW_PROJ_DIR:-.}/data/model:/opt/airflow/data/model
     - ${AIRFLOW_PROJ_DIR:-.}:/opt/airflow
 
   user: "${AIRFLOW_UID:-50000}:0"
@@ -338,6 +339,36 @@ services:
       <<: *airflow-common-depends-on
       airflow-init:
         condition: service_completed_successfully
+  mlflow-ui:
+    image: ghcr.io/mlflow/mlflow:v3.8.1
+    container_name: mlflow_server
+    ports:
+      - "5000:5000"
+    volumes:
+      # Maps your local data folder to the container
+      - ./data/model:/opt/data/model
+      - ./mlruns:/mlruns
+    command: >
+             mlflow server 
+             --backend-store-uri sqlite:////opt/data/model/mlflow.db 
+             --default-artifact-root /mlruns 
+             --host 0.0.0.0
+  api-server:
+    build: .  # Uses your custom Dockerfile with scikit-surprise
+    container_name: recomart_api
+    entrypoint: ["/bin/bash", "-c", "uvicorn main:app --host 0.0.0.0 --port 3000"]
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./data/model:/opt/data/model
+      - ./data/feature_store:/opt/data/feature_store
+      - ./mlruns:/opt/airflow/mlruns
+      - ./scripts:/opt/scripts
+      - ./mlruns:/mlruns
+      - ./api:/app
+    working_dir: /app
+    environment:
+      - PYTHONPATH=/opt/airflow
 
 volumes:
   postgres-db-volume:

@@ -36,8 +36,8 @@ def ingest_from_api(api_url, file_name, base_lake_path, execution_date, **kwargs
             all_records.extend(data)
             offset += limit
         df = clean_api_ingestion(all_records)
-        logging.info("--------------------------loaded cleaned data----")
-        df.to_csv(filename)
+        logging.info("---------------------loaded cleaned data-----------------")
+        df.to_csv(filename, index=False)
         logging.info(f"API data saved as csv: {filename}")
         return True
     except Exception as e:
