@@ -1,0 +1,154 @@
+{
+  "created": "2026-01-21T17:23:11.963991+00:00",
+  "versions": [
+    {
+      "version_id": "raw_data_2026-01-18",
+      "execution_date": "2026-01-18",
+      "timestamp": "2026-01-21T17:23:11.963150+00:00",
+      "data_type": "raw",
+      "source": "archive",
+      "files": {
+        "category_tree.csv": {
+          "source_path": "data/archive/category_tree.csv",
+          "versioned_path": "data/local-lake/batch/ingest_date=2026-01-18/category_tree.csv",
+          "size_bytes": 14454,
+          "modified_time": "2022-11-08T16:04:06",
+          "checksum": "f0e1eb878ae66209004112f6355d7e83"
+        },
+        "item_properties_part1.csv": {
+          "source_path": "data/archive/item_properties_part1.csv",
+          "versioned_path": "data/local-lake/batch/ingest_date=2026-01-18/item_properties_part1.csv",
+          "size_bytes": 484315749,
+          "modified_time": "2022-11-08T16:04:20",
+          "checksum": "cb43a0682a1af76f1c1b60f9163ae47b"
+        },
+        "item_properties_part2.csv": {
+          "source_path": "data/archive/item_properties_part2.csv",
+          "versioned_path": "data/local-lake/batch/ingest_date=2026-01-18/item_properties_part2.csv",
+          "size_bytes": 408929907,
+          "modified_time": "2022-11-08T16:04:58",
+          "checksum": "e74ec953e7b192920b195dfd82dc2a4e"
+        },
+        "events.csv": {
+          "source_path": "data/archive/events.csv",
+          "versioned_path": "data/local-lake/api/ingest_date=2026-01-18/events.csv",
+          "size_bytes": 94237913,
+          "modified_time": "2022-11-08T16:04:08",
+          "checksum": "fddaf7c1c6a9df23a726500a08ffdd7e"
+        },
+        "item_properties.csv": {
+          "source_path": "merged from part1 and part2",
+          "versioned_path": "data/local-lake/batch/ingest_date=2026-01-18/item_properties.csv",
+          "size_bytes": 893245624,
+          "modified_time": "2026-01-21T22:53:08.039087",
+          "checksum": "81156fdb62e82a720a0c2629b07159cd"
+        }
+      },
+      "versioned_files": {
+        "category_tree.csv": "data/local-lake/batch/ingest_date=2026-01-18/category_tree.csv",
+        "item_properties_part1.csv": "data/local-lake/batch/ingest_date=2026-01-18/item_properties_part1.csv",
+        "item_properties_part2.csv": "data/local-lake/batch/ingest_date=2026-01-18/item_properties_part2.csv",
+        "events.csv": "data/local-lake/api/ingest_date=2026-01-18/events.csv",
+        "item_properties.csv": "data/local-lake/batch/ingest_date=2026-01-18/item_properties.csv"
+      },
+      "total_files": 5,
+      "total_size_bytes": 1880743647
+    },
+    {
+      "transformation_id": "feature_engineering_2026-01-18",
+      "transformation_name": "feature_engineering",
+      "execution_date": "2026-01-18",
+      "timestamp": "2026-01-21T17:23:18.854162+00:00",
+      "input_files": [
+        "data/local-lake/api/ingest_date=2026-01-18/events.csv",
+        "data/local-lake/batch/ingest_date=2026-01-18/category_tree.csv",
+        "data/local-lake/batch/ingest_date=2026-01-18/item_properties.csv"
+      ],
+      "output_files": [
+        "data/feature_store/feature_store.db",
+        "data/feature_store/metadata_registry.json"
+      ],
+      "transformation_params": {
+        "execution_date": "2026-01-18",
+        "sample_size": 100000,
+        "feature_types": [
+          "user_features",
+          "item_features",
+          "user_item_features"
+        ]
+      },
+      "data_type": "transformed"
+    },
+    {
+      "version_id": "raw_data_2026-01-21",
+      "execution_date": "2026-01-21",
+      "timestamp": "2026-01-21T17:24:35.317081+00:00",
+      "data_type": "raw",
+      "source": "archive",
+      "files": {
+        "category_tree.csv": {
+          "source_path": "data/archive/category_tree.csv",
+          "versioned_path": "data/local-lake/batch/ingest_date=2026-01-21/category_tree.csv",
+          "size_bytes": 14454,
+          "modified_time": "2022-11-08T16:04:06",
+          "checksum": "f0e1eb878ae66209004112f6355d7e83"
+        },
+        "item_properties_part1.csv": {
+          "source_path": "data/archive/item_properties_part1.csv",
+          "versioned_path": "data/local-lake/batch/ingest_date=2026-01-21/item_properties_part1.csv",
+          "size_bytes": 484315749,
+          "modified_time": "2022-11-08T16:04:20",
+          "checksum": "cb43a0682a1af76f1c1b60f9163ae47b"
+        },
+        "item_properties_part2.csv": {
+          "source_path": "data/archive/item_properties_part2.csv",
+          "versioned_path": "data/local-lake/batch/ingest_date=2026-01-21/item_properties_part2.csv",
+          "size_bytes": 408929907,
+          "modified_time": "2022-11-08T16:04:58",
+          "checksum": "e74ec953e7b192920b195dfd82dc2a4e"
+        },
+        "events.csv": {
+          "source_path": "data/archive/events.csv",
+          "versioned_path": "data/local-lake/api/ingest_date=2026-01-21/events.csv",
+          "size_bytes": 94237913,
+          "modified_time": "2022-11-08T16:04:08",
+          "checksum": "fddaf7c1c6a9df23a726500a08ffdd7e"
+        },
+        "item_properties.csv": {
+          "source_path": "merged from part1 and part2",
+          "versioned_path": "data/local-lake/batch/ingest_date=2026-01-21/item_properties.csv",
+          "size_bytes": 893245624,
+          "modified_time": "2026-01-21T22:54:32.705810",
+          "checksum": "81156fdb62e82a720a0c2629b07159cd"
+        }
+      },
+      "versioned_files": {
+        "category_tree.csv": "data/local-lake/batch/ingest_date=2026-01-21/category_tree.csv",
+        "item_properties_part1.csv": "data/local-lake/batch/ingest_date=2026-01-21/item_properties_part1.csv",
+        "item_properties_part2.csv": "data/local-lake/batch/ingest_date=2026-01-21/item_properties_part2.csv",
+        "events.csv": "data/local-lake/api/ingest_date=2026-01-21/events.csv",
+        "item_properties.csv": "data/local-lake/batch/ingest_date=2026-01-21/item_properties.csv"
+      },
+      "total_files": 5,
+      "total_size_bytes": 1880743647
+    },
+    {
+      "transformation_id": "test_transformation_2026-01-21",
+      "transformation_name": "test_transformation",
+      "execution_date": "2026-01-21",
+      "timestamp": "2026-01-21T17:24:35.323363+00:00",
+      "input_files": [
+        "test_input.csv"
+      ],
+      "output_files": [
+        "test_output.csv"
+      ],
+      "transformation_params": {
+        "test_param": "test_value"
+      },
+      "data_type": "transformed"
+    }
+  ],
+  "last_updated": "2026-01-21T17:24:35.325448+00:00",
+  "total_versions": 4
+}

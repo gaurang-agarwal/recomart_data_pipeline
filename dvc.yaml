@@ -1,17 +1,26 @@
 stages:
-  # The formal lineage link between Ingestion and Feature Engineering
   build_features:
     cmd: python scripts/feature_store_manager.py
     deps:
-      # These paths are resolved dynamically via params.yaml
-      - data/local-lake/api/ingest_date=${ingest.date}/events.csv
-      - data/local-lake/batch/ingest_date=${ingest.date}/category_tree.csv
-      - data/local-lake/batch/ingest_date=${ingest.date}/item_properties.csv
-      - scripts/feature_store.py
-      - scripts/feature_store_manager.py
+    - data/local-lake/api/ingest_date=2026-01-18/events.csv
+    - data/local-lake/batch/ingest_date=2026-01-18/category_tree.csv
+    - data/local-lake/batch/ingest_date=2026-01-18/item_properties.csv
+    - scripts/feature_store.py
+    - scripts/feature_store_manager.py
     params:
-      - ingest.date
+    - ingest.date
     outs:
-      - data/feature_store/metadata_registry.json
-      - data/feature_store/feature_store.db:
-          persist: true
+    - data/feature_store/metadata_registry.json
+    - data/feature_store/feature_store.db:
+        persist: true
+  data_ingestion:
+    cmd: python scripts/ingestor.py
+    deps:
+    - data/local-lake/batch/ingest_date=2026-01-18/category_tree.csv
+    - data/local-lake/batch/ingest_date=2026-01-18/item_properties.csv
+    - data/local-lake/api/ingest_date=2026-01-18/events.csv
+    - scripts/ingestor.py
+    params:
+    - ingest.date
+    outs:
+    - data/processed/ingested_data.json

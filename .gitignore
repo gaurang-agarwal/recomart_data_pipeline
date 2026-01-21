@@ -1,9 +1,24 @@
-/data
-/.dvc
-/dvc.lock
-/logs
+# Data directories (DVC will track these)
+/data/local-lake
+/data/feature_store
+
+# DVC files (keep .dvc directory but ignore cache)
+/.dvc/cache
+/.dvc/tmp
+
+# Python cache
 /dags/__pycache__
 /scripts/__pycache__
 /api/__pycache__
+
+# Logs and temporary files
+/logs
 /mlruns
 /plugins
+*.log
+
+# Virtual environment
+/dvc_env
+
+# OS files
+.DS_Store

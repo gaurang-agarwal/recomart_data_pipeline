@@ -157,7 +157,7 @@ def validate_item(df: pd.DataFrame):
 
     v.expect_column_values_to_be_between("timestamp", min_value=0)
 
-    # value is mixed type → no numeric-only constraint
+    # value is mixed type - no numeric-only constraint
     return v.validate()
 
 
@@ -267,7 +267,7 @@ def generate_pdf_report(
         story.append(Spacer(1, 6))
 
         if s.success:
-            story.append(Paragraph("No failures ✅", styles["Normal"]))
+            story.append(Paragraph("No failures - All tests passed", styles["Normal"]))
             story.append(Spacer(1, 10))
             continue
 
