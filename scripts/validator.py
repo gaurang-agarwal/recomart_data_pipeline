@@ -313,7 +313,7 @@ def generate_pdf_report(
         story.append(Spacer(1, 6))
 
         if s.success:
-            story.append(Paragraph("No failures ✅", styles["Normal"]))
+            story.append(Paragraph("No failures - PASSED", styles["Normal"]))
             story.append(Spacer(1, 10))
             continue
 

@@ -9,6 +9,7 @@ from scripts.ingestor import ingest_from_api, ingest_local_file
 from scripts.validator import run_data_quality_validations
 from scripts.feature_store import execute_feature_pipeline
 from scripts.eda_generator import perform_eda
+from scripts.dvc_data_versioning import track_ingestion_stage, track_feature_engineering_stage
 
 BASE_LAKE_DIR = "/opt/airflow/data/local-lake"
 
@@ -103,21 +104,43 @@ with DAG(
         },
     )
 
+    # DVC Data Versioning Tasks
+    track_ingestion_task = PythonOperator(
+        task_id="track_data_ingestion",
+        python_callable=track_ingestion_stage,
+        op_kwargs={
+            "execution_date": "{{ ds }}",
+            "base_path": BASE_LAKE_DIR,
+            "files": {
+                "category": "category_tree.csv",
+                "item": "item_properties.csv",
+                "events": "events.csv",
+            },
+        },
+    )
+
+    track_features_task = PythonOperator(
+        task_id="track_feature_engineering",
+        python_callable=track_feature_engineering_stage,
+        op_kwargs={
+            "execution_date": "{{ ds }}",
+            "db_path": "/opt/airflow/data/feature_store",
+        },
+    )
+
 
 from airflow.operators.empty import EmptyOperator
 
 start_node = EmptyOperator(task_id="start_pipeline")
 
-# Start node triggers all ingestion tasks in parallel
+# Updated pipeline with DVC tracking
 (
     start_node
     >> [task_categories, task_item_properties]
     >> task_events
-    # >> version_ingested_data
-    # >> dq_task
-    # >> eda_task
-    # >> compute_features
-    # >> update_params_task
-    # >> dvc_repro_task
+    >> track_ingestion_task
+    >> dq_task
+    >> eda_task
+    >> compute_features
+    >> track_features_task
 )
-# start_node >> compute_features
