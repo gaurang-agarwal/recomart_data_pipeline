@@ -1,0 +1,37 @@
+schema: '2.0'
+stages:
+  build_features:
+    cmd: python scripts/feature_store_manager.py
+    deps:
+    - path: data/local-lake/raw/api/ingest_date=2026-01-25/events.csv
+      hash: md5
+      md5: 5d733604bbf7d98dafc35b3d2f093b54
+      size: 113418335
+    - path: data/local-lake/raw/batch/ingest_date=2026-01-25/category_tree.csv
+      hash: md5
+      md5: f0e1eb878ae66209004112f6355d7e83
+      size: 14454
+    - path: data/local-lake/raw/batch/ingest_date=2026-01-25/item_properties.csv
+      hash: md5
+      md5: 81156fdb62e82a720a0c2629b07159cd
+      size: 893245624
+    - path: scripts/feature_store.py
+      hash: md5
+      md5: b8465941530506482da49b07dd9d115f
+      size: 6990
+    - path: scripts/feature_store_manager.py
+      hash: md5
+      md5: ab5bf75de8ff5b31700eb86c647fe4b7
+      size: 12196
+    params:
+      params.yaml:
+        ingest.date: '2026-01-25'
+    outs:
+    - path: data/feature_store/feature_store.db
+      hash: md5
+      md5: 9dc07573a7114afc1be2536ba0541608
+      size: 4550656
+    - path: data/feature_store/metadata_registry.json
+      hash: md5
+      md5: 451559c1c4df54bb42f402e6bc7980c6
+      size: 6193

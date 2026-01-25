@@ -1,0 +1,10 @@
+pandas
+numpy
+matplotlib
+seaborn
+plotly
+Ipython
+nbformat
+dvc
+great_expectations
+reportlab
