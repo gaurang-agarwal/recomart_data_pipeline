@@ -17,6 +17,7 @@ from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
 from reportlab.lib.styles import getSampleStyleSheet
+from collections import defaultdict
 
 import sys
 
@@ -66,6 +67,43 @@ def generate_training_report(output_path, metadata, metrics):
     print(f"PDF Report saved to: {output_path}")
 
 
+def precision_recall_at_k(predictions, k=5, threshold=0.6):
+    """
+    predictions: Surprise predictions
+    k: Top-K recommendations
+    threshold: rating threshold for relevance
+    """
+    user_est_true = defaultdict(list)
+
+    # Group predictions by user
+    for uid, iid, true_r, est, _ in predictions:
+        user_est_true[uid].append((est, true_r))
+
+    precisions = []
+    recalls = []
+
+    for uid, user_ratings in user_est_true.items():
+        # Sort by estimated rating
+        user_ratings.sort(key=lambda x: x[0], reverse=True)
+
+        # Top-K items
+        top_k = user_ratings[:k]
+
+        # Relevant items
+        relevant_items = [true_r for (_, true_r) in user_ratings if true_r >= threshold]
+
+        # Recommended & relevant
+        recommended_relevant = [true_r for (_, true_r) in top_k if true_r >= threshold]
+
+        if len(top_k) > 0:
+            precisions.append(len(recommended_relevant) / k)
+
+        if len(relevant_items) > 0:
+            recalls.append(len(recommended_relevant) / len(relevant_items))
+
+    return np.mean(precisions), np.mean(recalls)
+
+
 def preprocess_and_scale(
     df: pd.DataFrame,
 ) -> Tuple[pd.DataFrame, pd.DataFrame, MinMaxScaler]:
@@ -92,7 +130,7 @@ def preprocess_and_scale(
     return train_df, test_df, scaler
 
 
-def calculate_metrics(model, test_df):
+def calculate_metrics(model, test_df, k):
     """
     - Converts test data to Surprise testset format
     - Calculates MAE, MSE, and RMSE
@@ -106,16 +144,14 @@ def calculate_metrics(model, test_df):
     )
 
     predictions = model.test(testset)
-
-    # Calculate metrics as per notebook logic
+    precision, recall = precision_recall_at_k(predictions, k)
     actuals = test_df["interaction_count"]
     estimates = [pred.est for pred in predictions]
 
     mae = mean_absolute_error(actuals, estimates)
     mse = mean_squared_error(actuals, estimates)
     rmse = np.sqrt(mse)
-
-    return mae, mse, rmse, predictions
+    return mae, mse, rmse, predictions, precision, recall
 
 
 def run_training_pipeline(
@@ -164,7 +200,10 @@ def run_training_pipeline(
         final_model.fit(trainset)
 
         logging.info("----Calculating metrics----")
-        mae, mse, rmse, preds = calculate_metrics(final_model, test_df)
+        k = 5
+        mae, mse, rmse, preds, precision, recall = calculate_metrics(
+            final_model, test_df, k
+        )
 
         # Step 6: Log everything to MLflow
         mlflow.log_params(
@@ -182,11 +221,21 @@ def run_training_pipeline(
         }
         report_out_path = f"{output_pdf_path}/model/{execution_date}/model_metrics.pdf"
         generate_training_report(
-            report_out_path, metadata, {"RMSE": rmse, "MAE": mae, "MSE": mse}
+            report_out_path,
+            metadata,
+            {
+                "RMSE": rmse,
+                "MAE": mae,
+                "MSE": mse,
+                f"Precision@{k}": precision,
+                f"Recall@{k}": recall,
+            },
         )
 
         mlflow.log_metrics(
             {
+                f"precision_at_{k}": precision,
+                f"recall_at_{k}": recall,
                 "cv_best_rmse": best_score,
                 "test_rmse": rmse,
                 "test_mae": mae,
